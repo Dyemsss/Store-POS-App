@@ -9,7 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Store POS">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <title>Store POS</title>
 <meta name="claude:search" content="A point-of-sale web app for a small store. Ring up sales, keep a log of every transaction with the customer and items bought, add, edit and delete items and prices, and see income, costs, expenses and profit or loss. Data is saved in the browser. Similar to a simple cash register or POS system.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -81,7 +84,8 @@ const BILLS=['Electric bill','Water bill','Rent'];
 let ifc='all',isort='name',iq='';
 let S={items:[],sales:[],exp:[],cur:'$',cats:['Drinks','Snacks','Household'],theme:{}},cart={},tab='sell',range='today',q='',hq='',cat='all';
 try{const d=JSON.parse(localStorage.getItem('storepos')||'null');if(d)S=Object.assign(S,d)}catch(e){}
-function save(){try{localStorage.setItem('storepos',JSON.stringify(S))}catch(e){}}
+function saveLocal(){try{localStorage.setItem('storepos',JSON.stringify(S))}catch(e){}}
+function save(){saveLocal();cloudPush()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const m=n=>(n<0?'-':'')+S.cur+Math.abs(+n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const fd=t=>new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
@@ -98,6 +102,45 @@ function render(){
 $('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" data-t="${k}">${l}</button>`).join('');
 $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,0)});
 ({sell:vSell,items:vItems,history:vHist,reports:vRep,cats:vCats,rpt:vRpt,opt:vOpt})[tab]();}
+
+/* CLOUD SYNC (Firebase) */
+const CLOUD={on:false,rem:{items:{},sales:{},expenses:{},settings:''}};let unsubs=[];
+const stable=v=>v===undefined||v===null?'null':Array.isArray(v)?'['+v.map(stable).join(',')+']':typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}':JSON.stringify(v);
+const COLS=[['items','items'],['sales','sales'],['exp','expenses']];
+function cloudPush(){if(!CLOUD.on||!CLOUD.auth.currentUser)return;const db=CLOUD.db;
+COLS.forEach(([k,c])=>{const cur={},rem=CLOUD.rem[c];S[k].forEach(o=>{cur[o.id]=o});
+Object.keys(cur).forEach(id=>{const s=stable(cur[id]);if(rem[id]!==s){rem[id]=s;db.collection(c).doc(id).set(JSON.parse(JSON.stringify(cur[id]))).catch(()=>{})}});
+Object.keys(rem).forEach(id=>{if(!(id in cur)){delete rem[id];db.collection(c).doc(id).delete().catch(()=>{})}})});
+const st={cur:S.cur,cats:S.cats,theme:S.theme||{}},ss=stable(st);
+if(ss!==CLOUD.rem.settings){CLOUD.rem.settings=ss;db.collection('settings').doc('main').set(st).catch(()=>{})}}
+function refresh(){const a=document.activeElement;
+if(document.querySelector('.modal')||(tab!=='sell'&&a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))return;
+if(tab==='sell'){chips();list();lines()}else render()}
+function stopSync(){unsubs.forEach(u=>u());unsubs=[]}
+function startSync(){stopSync();const db=CLOUD.db;
+COLS.forEach(([k,c])=>{unsubs.push(db.collection(c).onSnapshot(snap=>{
+if(snap.metadata.fromCache&&snap.empty)return;
+const rem={},arr=[];snap.forEach(d=>{const o=d.data();o.id=d.id;arr.push(o);rem[d.id]=stable(o)});
+CLOUD.rem[c]=rem;S[k]=k==='items'?arr.sort((a,b)=>String(a.name).localeCompare(String(b.name))):arr.sort((a,b)=>b.t-a.t);
+saveLocal();refresh()},()=>{}))});
+unsubs.push(db.collection('settings').doc('main').onSnapshot(d=>{if(!d.exists)return;const o=d.data();
+S.cur=o.cur||'$';S.cats=o.cats||S.cats;S.theme=o.theme||{};CLOUD.rem.settings=stable(o);
+saveLocal();applyTheme();$('#cur').value=S.cur;refresh()},()=>{}))}
+function showLogin(){if($('#lg'))return;const d=document.createElement('div');d.id='lg';d.className='modal';d.style.background='var(--bg)';
+d.innerHTML=`<div class='card'><h2>Sign in</h2><p class='mute'>Sign in to open your store data.</p><label for='le'>Email</label><input id='le' type='email' autocomplete='username' style='font-size:18px'><label for='lp'>Password</label><input id='lp' type='password' autocomplete='current-password' style='font-size:18px'><p class='bad' id='lerr'></p><button class='btn big' id='lgo'>Sign in</button></div>`;
+document.body.appendChild(d);
+$('#lgo').onclick=()=>{$('#lerr').textContent='';CLOUD.auth.signInWithEmailAndPassword($('#le').value.trim(),$('#lp').value).catch(()=>{$('#lerr').textContent='Could not sign in. Check the email and password, and that you are online.'})};
+$('#lp').onkeydown=e=>{if(e.key==='Enter')$('#lgo').click()}}
+function hideLogin(){const d=$('#lg');if(d)d.remove()}
+function initCloud(){const c=window.FIREBASE_CONFIG;
+if(!c||!c.apiKey||String(c.apiKey).startsWith('PASTE')||!window.firebase)return;
+firebase.initializeApp(c);CLOUD.auth=firebase.auth();CLOUD.db=firebase.firestore();
+try{CLOUD.db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+CLOUD.on=true;
+const sy=document.createElement('span');sy.id='sy';sy.className='mute noprint';sy.style.fontSize='14px';$('h1').after(sy);
+const upd=()=>{sy.textContent=navigator.onLine?'\u2601 Online':'\u26a0 Offline: saved here, will sync later'};upd();addEventListener('online',upd);addEventListener('offline',upd);
+const so=document.createElement('button');so.textContent='Sign out';so.onclick=()=>{closeMenu();CLOUD.auth.signOut()};$('#mm').appendChild(so);
+CLOUD.auth.onAuthStateChanged(u=>{if(u){hideLogin();startSync()}else{stopSync();showLogin()}})}
 
 /* SELL */
 function cartLines(){return Object.entries(cart).map(([id,n])=>({it:S.items.find(i=>i.id===id),n})).filter(l=>l.it)}
@@ -234,7 +277,7 @@ mb.onclick=e=>{e.stopPropagation();mm.hidden=!mm.hidden;mb.setAttribute('aria-ex
 mm.querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.m;closeMenu();render();scrollTo(0,0)});
 document.addEventListener('click',e=>{if(!mm.hidden&&!mm.contains(e.target))closeMenu()});
 applyTheme();$('#cur').value=S.cur;$('#cur').oninput=e=>{S.cur=e.target.value||'$';save();if(tab!=='reports')render();else rep()};
-render();
+render();initCloud();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
 </body>
