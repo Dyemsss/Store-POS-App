@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Store POS">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+
+<title>Store POS</title>
+<meta name="claude:search" content="A point-of-sale web app for a small store. Ring up sales, keep a log of every transaction with the customer and items bought, add, edit and delete items and prices, and see income, costs, expenses and profit or loss. Data is saved in the browser. Similar to a simple cash register or POS system.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f2f5f7;--card:#fff;--ink:#16202a;--mute:#5d6b78;--line:#dde3e8;--acc:#0f766e;--accT:#fff;--good:#0f7b3f;--bad:#b42318;--soft:#e4f2f0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181e;--card:#1b242c;--ink:#e8eef3;--mute:#93a1ad;--line:#2d3945;--acc:#2bb3a6;--accT:#06201d;--good:#4cc787;--bad:#ff8a7d;--soft:#1f3532;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12181e;--card:#1b242c;--ink:#e8eef3;--mute:#93a1ad;--line:#2d3945;--acc:#2bb3a6;--accT:#06201d;--good:#4cc787;--bad:#ff8a7d;--soft:#1f3532;color-scheme:dark}
+*{box-sizing:border-box}html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.bar{max-width:1100px;margin:0 auto;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:19px;margin:0;flex:1;min-width:120px}
+nav{display:flex;gap:4px;width:100%;overflow-x:auto}
+nav button{flex:1;padding:10px 8px;border:0;background:none;color:var(--mute);font:inherit;font-weight:700;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--acc);border-color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.grid{display:grid;gap:14px;grid-template-columns:1fr 340px;align-items:start}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:10px}
+.item{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:12px 10px;text-align:left;cursor:pointer;font:inherit;min-height:78px}
+.item:hover{border-color:var(--acc);background:var(--soft)}.item:disabled{opacity:.45;cursor:not-allowed}
+.item b{display:block;overflow-wrap:anywhere;font-size:19px}.item .pr{display:block;font-size:26px;font-weight:800;color:var(--acc);margin-top:4px}.item .sk{display:block;font-size:18px;font-weight:700;margin-top:2px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+.btn{background:var(--acc);color:var(--accT);border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer}
+.btn.big{width:100%;padding:14px;font-size:17px;margin-top:10px}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);font-weight:700}
+.btn.sm{padding:6px 10px;font-size:14px}.btn.red{color:var(--bad);border-color:var(--bad);background:none}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:0 0 auto}.row .grow{flex:1 1 auto;min-width:0}
+.line{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.line .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+.total{display:flex;justify-content:space-between;font-size:22px;font-weight:800;margin-top:12px}
+.mute{color:var(--mute)}.good{color:var(--good)}.bad{color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}.stat small{color:var(--mute);font-weight:700}.stat div{font-size:22px;font-weight:800}
+.stat.net{border-width:2px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:480px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:14px}
+td.r,th.r{text-align:right}
+.empty{padding:28px 10px;text-align:center;color:var(--mute)}
+.sale{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px;margin-top:10px}
+.sale .hd{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal .card{width:100%;max-width:400px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:700;z-index:30}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+h2{font-size:18px;margin:0 0 6px}h3{font-size:16px;margin:18px 0 6px}
+.item{min-height:112px;background:var(--ibg,var(--card));color:var(--iink,var(--ink))}.item .pr{color:var(--iink,var(--acc))}
+body{color:var(--bgink,var(--ink))}header,.card,.stat,.sale{color:var(--ink)}header .bar{max-width:none}
+.mwrap{position:relative;margin-left:auto}.menu{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:6px;min-width:210px;z-index:15}.menu[hidden]{display:none}.menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:18px;font-weight:700;padding:13px 12px;border-radius:8px;cursor:pointer}.menu button:hover{background:var(--soft)}
+.only-print{display:none}
+@media print{header,.noprint,.toast{display:none!important}body{background:#fff;color:#000}.card,.stat,.sale{background:#fff;color:#000;border-color:#999}.only-print{display:block}main{max-width:none;padding:0}.sale{break-inside:avoid}.good,.bad{color:#000}.wrap{overflow:visible}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;font-size:17px;cursor:pointer}.chip.on{background:var(--acc);color:var(--accT);border-color:var(--acc)}span.chip{cursor:default;padding:6px 8px 6px 14px}.chip button{border:0;background:none;color:var(--bad);font-size:20px;cursor:pointer;padding:0 4px}
+</style>
+</head>
+<body>
+<header><div class="bar"><h1>Store POS</h1>
+<div class="row" style="width:130px"><label for="cur" style="margin:0">Currency</label><input id="cur" maxlength="4" style="width:60px"></div>
+<div class="mwrap noprint"><button class="btn ghost" id="mb" aria-haspopup="true" aria-expanded="false">☰ Menu</button><div class="menu" id="mm" hidden><button data-m="cats">Categories</button><button data-m="rpt">Sales report</button><button data-m="opt">Options</button></div></div>
+<nav id="nav"></nav></div></header>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BILLS=['Electric bill','Water bill','Rent'];
+let ifc='all',isort='name',iq='';
+let S={items:[],sales:[],exp:[],cur:'$',cats:['Drinks','Snacks','Household'],theme:{}},cart={},tab='sell',range='today',q='',hq='',cat='all';
+try{const d=JSON.parse(localStorage.getItem('storepos')||'null');if(d)S=Object.assign(S,d)}catch(e){}
+function save(){try{localStorage.setItem('storepos',JSON.stringify(S))}catch(e){}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const m=n=>(n<0?'-':'')+S.cur+Math.abs(+n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fd=t=>new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
+function modal(html,onMount){const b=document.createElement('div');b.className='modal';b.innerHTML='<div class="card">'+html+'</div>';b.addEventListener('click',e=>{if(e.target===b)b.remove()});document.body.appendChild(b);onMount&&onMount(b);return b}
+function ask(msg,yes,label){const b=modal('<p>'+msg+'</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x>Cancel</button><button class="btn red" data-y>'+(label||'Delete')+'</button></div>');b.querySelector('[data-x]').onclick=()=>b.remove();b.querySelector('[data-y]').onclick=()=>{b.remove();yes()}}
+function inRange(t){const n=new Date(),s=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();
+if(range==='today')return t>=s;if(range==='7')return t>=s-6*864e5;if(range==='30')return t>=s-29*864e5;return true}
+const rangeSel=()=>'<select id="rg" style="width:auto"><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all">All time</option></select>';
+function bindRange(){const r=$('#rg');r.value=range;r.onchange=()=>{range=r.value;render()}}
+
+const TABS=[['sell','Sell'],['items','Items & prices'],['history','Sales history'],['reports','Income & loss']];
+function render(){
+$('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" data-t="${k}">${l}</button>`).join('');
+$('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,0)});
+({sell:vSell,items:vItems,history:vHist,reports:vRep,cats:vCats,rpt:vRpt,opt:vOpt})[tab]();}
+
+/* SELL */
+function cartLines(){return Object.entries(cart).map(([id,n])=>({it:S.items.find(i=>i.id===id),n})).filter(l=>l.it)}
+function vSell(){
+const a=$('#app');
+a.innerHTML=`<div class="grid"><div class="card"><input id="sq" type="search" placeholder="Search items" value="${esc(q)}" style="font-size:18px;padding:12px"><div id="cc" class="chips"></div><div class="items" id="il"></div></div>
+<div class="card"><h2>Current sale</h2><div id="cl"></div><div class="total"><span>Total</span><span id="tt"></span></div>
+<label for="pd">Cash received (required)</label><input id="pd" type="number" min="0" step="any" inputmode="decimal" style="font-size:22px;padding:12px">
+<button class="btn big" id="done">Complete sale</button><button class="btn ghost" id="clr" style="width:100%;margin-top:8px">Clear</button></div></div>`;
+$('#sq').oninput=e=>{q=e.target.value;list()};
+$('#done').onclick=checkout;$('#clr').onclick=()=>{cart={};vSell()};chips();
+list();lines();}
+function list(){const l=$('#il');const f=S.items.filter(i=>i.name.toLowerCase().includes(q.toLowerCase())&&(cat==='all'||(i.cat||'')===cat));
+if(!S.items.length){l.outerHTML='<div class="empty" id="il">No items yet. Open “Items &amp; prices” to add what you sell.</div>';return}
+l.className='items';l.innerHTML=f.map(i=>{const out=i.stock!==''&&i.stock!=null&&i.stock<=(cart[i.id]||0);return `<button class="item" data-id="${i.id}" ${out?'disabled':''}><b>${esc(i.name)}</b><span class="pr">${m(i.price)}</span>${i.stock!==''&&i.stock!=null?'<span class="sk">'+i.stock+' in stock</span>':''}</button>`}).join('')||'<div class="empty">No match.</div>';
+l.querySelectorAll('.item').forEach(b=>b.onclick=()=>{cart[b.dataset.id]=(cart[b.dataset.id]||0)+1;list();lines()})}
+function total(){return cartLines().reduce((s,l)=>s+l.n*l.it.price,0)}
+function lines(){const L=cartLines();const c=$('#cl');
+c.innerHTML=L.length?L.map(l=>`<div class="line"><div class="nm">${esc(l.it.name)}<div class="mute" style="font-size:14px">${m(l.it.price)}</div></div><div class="qty"><button data-d="-1" data-id="${l.it.id}" aria-label="Less">−</button><b>${l.n}</b><button data-d="1" data-id="${l.it.id}" aria-label="More">+</button></div><b style="min-width:70px;text-align:right">${m(l.n*l.it.price)}</b></div>`).join(''):'<div class="empty">Tap an item to add it.</div>';
+c.querySelectorAll('.qty button').forEach(b=>b.onclick=()=>{const id=b.dataset.id,it=S.items.find(i=>i.id===id);let n=(cart[id]||0)+ +b.dataset.d;
+if(it.stock!==''&&it.stock!=null&&n>it.stock)n=it.stock;if(n<=0)delete cart[id];else cart[id]=n;list();lines()});
+$('#tt').textContent=m(total());$('#done').disabled=!L.length}
+function chips(){const c=$('#cc');c.innerHTML=['all',...S.cats].map(k=>`<button class="chip ${k===cat?'on':''}" data-k="${esc(k)}">${k==='all'?'All':esc(k)}</button>`).join('');c.querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.k;chips();list()})}
+function checkout(){const L=cartLines();if(!L.length)return;const t=total(),p=parseFloat($('#pd').value);
+if(isNaN(p)||p<t){const e=$('#pd');e.style.borderColor='var(--bad)';e.focus();toast(isNaN(p)?'Enter the cash received first':'Cash received is less than the total');return}
+const b=modal(`<h2>Confirm sale</h2><p style="font-size:18px">${L.reduce((a,l)=>a+l.n,0)} item${L.reduce((a,l)=>a+l.n,0)>1?'s':''} in this sale</p><div class="line"><span class="nm">Total</span><b style="font-size:24px">${m(t)}</b></div><div class="line"><span class="nm">Cash received</span><b style="font-size:24px">${m(p)}</b></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-x>Go back</button><button class="btn" data-y>Confirm sale</button></div>`);
+b.querySelector('[data-x]').onclick=()=>b.remove();b.querySelector('[data-y]').onclick=()=>{b.remove();finish(p)}}
+function finish(paid){const L=cartLines();if(!L.length)return;
+const s={id:uid(),t:Date.now(),paid,lines:L.map(l=>({id:l.it.id,name:l.it.name,price:l.it.price,cost:l.it.cost||0,qty:l.n}))};
+s.total=s.lines.reduce((a,l)=>a+l.price*l.qty,0);s.cost=s.lines.reduce((a,l)=>a+l.cost*l.qty,0);
+L.forEach(l=>{if(l.it.stock!==''&&l.it.stock!=null)l.it.stock-=l.n});
+S.sales.unshift(s);save();cart={};vSell();
+const d=modal('<h2>Sale complete</h2><p class="mute">Change to give</p><div class="good" style="font-size:44px;font-weight:800">'+m(paid-s.total)+'</div><button class="btn big" data-o>Done</button>');d.querySelector('[data-o]').onclick=()=>d.remove()}
+
+/* ITEMS */
+function itemList(){if(ifc!=='all'&&ifc!=='none'&&!S.cats.includes(ifc))ifc='all';const k=iq.toLowerCase();const L=S.items.filter(i=>i.name.toLowerCase().includes(k)&&(ifc==='all'||(ifc==='none'?!i.cat:i.cat===ifc)));const ns=x=>x.stock===''||x.stock==null?1e9:x.stock;const by={name:(a,b)=>a.name.localeCompare(b.name),cat:(a,b)=>(a.cat||'~').localeCompare(b.cat||'~')||a.name.localeCompare(b.name),pasc:(a,b)=>a.price-b.price,pdesc:(a,b)=>b.price-a.price,prof:(a,b)=>(b.price-(b.cost||0))-(a.price-(a.cost||0)),stock:(a,b)=>ns(a)-ns(b)};return L.sort(by[isort])}
+function vItems(){const IL=itemList();
+$('#app').innerHTML=`<div class="card"><div class="row"><h2 class="grow">Items &amp; prices</h2><button class="btn" id="add">+ Add item</button></div>${S.items.length?`<div class="row" style="flex-wrap:wrap;margin:10px 0"><input id="iq" type="search" placeholder="Search items" value="${esc(iq)}" class="grow" style="min-width:160px;font-size:17px"><select id="ifc" style="width:auto;font-size:17px"><option value="all">All categories</option>${S.cats.map(c=>`<option value="${esc(c)}" ${ifc===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="none" ${ifc==='none'?'selected':''}>Uncategorized</option></select><select id="iso" style="width:auto;font-size:17px">${[['name','Sort: Name A–Z'],['cat','Sort: Category'],['pasc','Sort: Price low to high'],['pdesc','Sort: Price high to low'],['prof','Sort: Most profit each'],['stock','Sort: Lowest stock']].map(([v,l])=>`<option value="${v}" ${isort===v?'selected':''}>${l}</option>`).join('')}</select></div>`:''}
+${S.items.length?`<div class="wrap"><table><tr><th>Item</th><th>Category</th><th class="r">Selling price</th><th class="r">Your cost</th><th class="r">Profit each</th><th class="r">In stock</th><th></th></tr>
+${IL.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(i.cat||'—')}</td><td class="r">${m(i.price)}</td><td class="r">${m(i.cost||0)}</td><td class="r ${i.price-(i.cost||0)<0?'bad':'good'}">${m(i.price-(i.cost||0))}</td><td class="r">${i.stock===''||i.stock==null?'—':i.stock}</td>
+<td class="r" style="white-space:nowrap"><button class="btn ghost sm" data-e="${i.id}">Edit</button> <button class="btn red sm" data-d="${i.id}">Delete</button></td></tr>`).join('')}</table></div>${IL.length?'':'<div class="empty">No items match your search or filter.</div>'}`:'<div class="empty">Nothing here yet. Add your first item to start selling.</div>'}
+<p class="mute" style="font-size:14px">Cost is what you pay for one item. It lets the app work out your profit. Leave stock empty if you do not want to count it.</p></div>`;
+$('#add').onclick=()=>form();
+if($('#iq')){$('#iq').oninput=e=>{iq=e.target.value;vItems();const x=$('#iq');x.focus();x.setSelectionRange(iq.length,iq.length)};$('#ifc').onchange=e=>{ifc=e.target.value;vItems()};$('#iso').onchange=e=>{isort=e.target.value;vItems()}}
+
+
+document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>form(S.items.find(i=>i.id===b.dataset.e)));
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=S.items.find(x=>x.id===b.dataset.d);ask('Delete <b>'+esc(i.name)+'</b>? Past sales keep their record.',()=>{S.items=S.items.filter(x=>x!==i);delete cart[i.id];save();vItems()})})}
+function form(it){const n=!it;it=it||{name:'',price:'',cost:'',stock:''};
+const b=modal(`<h2>${n?'Add item':'Edit item'}</h2><label for="fn">Item name</label><input id="fn" value="${esc(it.name)}" maxlength="80">
+<div class="two"><div><label for="fp">Selling price</label><input id="fp" type="number" min="0" step="any" inputmode="decimal" value="${it.price}"></div><div><label for="fc">Your cost</label><input id="fc" type="number" min="0" step="any" inputmode="decimal" value="${it.cost}"></div></div>
+<label for="fk">Category</label><select id="fk"><option value="">Uncategorized</option>${S.cats.map(c=>`<option ${it.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select><label for="fs">In stock (optional)</label><input id="fs" type="number" min="0" step="1" inputmode="numeric" value="${it.stock??''}">
+<p class="bad" id="er"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-s>Save item</button></div>`);
+b.querySelector('#fn').focus();b.querySelector('[data-x]').onclick=()=>b.remove();
+b.querySelector('[data-s]').onclick=()=>{const name=b.querySelector('#fn').value.trim(),price=parseFloat(b.querySelector('#fp').value),cost=parseFloat(b.querySelector('#fc').value)||0,st=b.querySelector('#fs').value;
+if(!name||isNaN(price)||price<0){b.querySelector('#er').textContent='Enter a name and a selling price.';return}
+const v={name,price,cost,cat:b.querySelector('#fk').value,stock:st===''?'':Math.max(0,parseInt(st))};
+if(n)S.items.push(Object.assign({id:uid()},v));else Object.assign(it,v);save();b.remove();vItems()}}
+
+/* HISTORY */
+function vHist(){
+$('#app').innerHTML=`<div class="card"><div class="row"><h2 class="grow">Sales history</h2>${rangeSel()}</div><input id="hq" type="search" placeholder="Search by item" value="${esc(hq)}" style="margin-top:10px"><div id="hl"></div></div>`;
+bindRange();$('#hq').oninput=e=>{hq=e.target.value;hl()};hl()}
+function hl(){const k=hq.toLowerCase();
+const L=S.sales.filter(s=>inRange(s.t)&&(!k||s.lines.some(l=>l.name.toLowerCase().includes(k))));
+$('#hl').innerHTML=(L.length?`<p class="mute">${L.length} sale${L.length>1?'s':''} · total ${m(L.reduce((a,s)=>a+s.total,0))}</p>`:'<div class="empty">No sales found for this period.</div>')+
+L.map(s=>`<div class="sale"><div class="hd"><div><b>Sale</b><div class="mute" style="font-size:14px">${fd(s.t)}</div></div><div style="text-align:right"><b>${m(s.total)}</b><div class="${s.total-s.cost<0?'bad':'good'}" style="font-size:14px">Profit ${m(s.total-s.cost)}</div></div></div>
+${s.lines.map(l=>`<div class="line"><div class="nm">${l.qty} × ${esc(l.name)}</div><div>${m(l.qty*l.price)}</div></div>`).join('')}
+${s.paid!=null?`<div class="mute" style="text-align:right;margin-top:6px">Cash ${m(s.paid)} · Change ${m(s.paid-s.total)}</div>`:''}</div>`).join('');
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const s=S.sales.find(x=>x.id===b.dataset.v);ask('Cancel this sale of '+m(s.total)+'? It will be removed from your income and the items go back into stock.',()=>{
+s.lines.forEach(l=>{const it=S.items.find(i=>i.id===l.id);if(it&&it.stock!==''&&it.stock!=null)it.stock+=l.qty});S.sales=S.sales.filter(x=>x!==s);save();hl()},'Cancel sale')})}
+
+/* MENU: CATEGORIES */
+function vCats(){
+$('#app').innerHTML=`<div class='card'><h2>Categories</h2><p class='mute'>Categories group your items on the Sell tab. Removing a category does not delete its items.</p>${S.cats.length?`<div class='chips'>${S.cats.map((c,n)=>`<span class='chip'>${esc(c)}<button data-rc='${n}' aria-label='Remove ${esc(c)}'>×</button></span>`).join('')}</div>`:`<div class='empty'>No categories yet.</div>`}<div class='row' style='margin-top:10px'><input id='nc' placeholder='New category name' maxlength='30' class='grow' style='font-size:18px'><button class='btn' id='ac'>Add category</button></div></div>`;
+$('#nc').onkeydown=e=>{if(e.key==='Enter')$('#ac').click()};
+$('#ac').onclick=()=>{const v=$('#nc').value.trim();if(!v)return;if(S.cats.some(c=>c.toLowerCase()===v.toLowerCase())){toast('That category already exists');return}S.cats.push(v);save();vCats()};
+document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{const c=S.cats[+b.dataset.rc];ask('Remove category <b>'+esc(c)+'</b>? Its items will become uncategorized.',()=>{S.cats.splice(+b.dataset.rc,1);S.items.forEach(i=>{if(i.cat===c)i.cat=''});if(cat===c)cat='all';save();vCats()},'Remove')})}
+
+/* MENU: SALES REPORT */
+function vRpt(){
+const sl=S.sales.filter(s=>inRange(s.t)).slice().reverse(),ex=S.exp.filter(e=>inRange(e.t));
+const rev=sl.reduce((a,s)=>a+s.total,0),cost=sl.reduce((a,s)=>a+s.cost,0),exp=ex.reduce((a,e)=>a+e.amt,0),net=rev-cost-exp,pcs=sl.reduce((a,s)=>a+s.lines.reduce((x,l)=>x+l.qty,0),0);
+const by={};sl.forEach(s=>s.lines.forEach(l=>{const o=by[l.name]||(by[l.name]={q:0,r:0});o.q+=l.qty;o.r+=l.qty*l.price}));
+const rl={today:'Today','7':'Last 7 days','30':'Last 30 days',all:'All time'}[range];
+$('#app').innerHTML=`<div class='row noprint'><h2 class='grow'>Sales report</h2>${rangeSel()}</div>
+<div class='only-print'><h2>Sales report: ${rl}</h2><p>Printed ${fd(Date.now())}</p></div>
+<div class='stats'><div class='stat'><small>Number of sales</small><div>${sl.length}</div></div><div class='stat'><small>Items sold</small><div>${pcs}</div></div><div class='stat'><small>Sales income</small><div>${m(rev)}</div></div><div class='stat'><small>Cost of items sold</small><div>${m(cost)}</div></div><div class='stat'><small>Expenses</small><div>${m(exp)}</div></div><div class='stat net'><small>${net<0?'Loss':'Net profit'}</small><div class='${net<0?'bad':'good'}'>${m(net)}</div></div></div>
+<div class='card noprint' style='display:flex;gap:10px;align-items:center;flex-wrap:wrap'><button class='btn' id='pr'>Print this report</button><span class='mute'>${rl}</span></div>
+<h3>Items sold</h3><div class='card wrap'>${Object.keys(by).length?`<table><tr><th>Item</th><th class='r'>Qty</th><th class='r'>Income</th></tr>${Object.entries(by).sort((a,b)=>b[1].r-a[1].r).map(([k,o])=>`<tr><td>${esc(k)}</td><td class='r'>${o.q}</td><td class='r'>${m(o.r)}</td></tr>`).join('')}</table>`:`<div class='empty'>No sales in this period.</div>`}</div>
+<h3>All sales</h3><div class='card wrap'>${sl.length?`<table><tr><th>Date and time</th><th>Items bought</th><th class='r'>Total</th></tr>${sl.map(s=>`<tr><td>${fd(s.t)}</td><td>${s.lines.map(l=>l.qty+' × '+esc(l.name)).join(', ')}</td><td class='r'>${m(s.total)}</td></tr>`).join('')}</table>`:`<div class='empty'>No sales in this period.</div>`}</div>
+${ex.length?`<h3>Expenses</h3><div class='card wrap'><table><tr><th>Date</th><th>What for</th><th class='r'>Amount</th></tr>${ex.map(e=>`<tr><td>${fd(e.t)}</td><td>${esc(e.d)}</td><td class='r'>${m(e.amt)}</td></tr>`).join('')}</table></div>`:''}`;
+bindRange();
+$('#pr').onclick=()=>window.print();const _h=(`<h2>Print this report</h2><p style='font-size:17px'>To print or save as a PDF, use <b>Export → PDF</b> at the top of this page while this report is showing. Only the report is included, not the menus.</p><div class='row' style='justify-content:flex-end'><button class='btn' data-o>OK</button></div>`,b=>{b.querySelector('[data-o]').onclick=()=>b.remove()})}
+
+/* MENU: OPTIONS */
+function lum(h){const n=parseInt(h.slice(1),16),f=c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)}
+function applyTheme(){const T=S.theme||{},r=document.documentElement.style,set=(v,x)=>x?r.setProperty(v,x):r.removeProperty(v),txt=h=>lum(h)>.4?'#16202a':'#f1f5f9';
+set('--bg',T.bg);set('--card',T.card);set('--acc',T.acc);set('--ibg',T.ib);set('--iink',T.it);
+set('--accT',T.acc?(lum(T.acc)>.4?'#06201d':'#ffffff'):'');set('--soft',T.acc?'color-mix(in srgb,'+T.acc+' 18%,transparent)':'');
+set('--ink',T.ink||(T.card?txt(T.card):''));set('--bgink',T.ink||(T.bg?txt(T.bg):''));
+const any=T.bg||T.card||T.ink;set('--mute',any?'color-mix(in srgb,var(--ink) 62%,var(--card))':'');set('--line',any?'color-mix(in srgb,var(--ink) 20%,var(--card))':'')}
+const OPTS=[['bg','App background','--bg'],['card','Panels and top bar','--card'],['ink','Text','--ink'],['acc','Buttons and highlights','--acc'],['ib','Item buttons','--ibg'],['it','Item text','--iink']];
+const PRESETS=[['Standard',{}],['Dark',{bg:'#0f141a',card:'#1a232c',ink:'#f1f5f9',acc:'#2bb3a6',ib:'#243340',it:'#ffffff'}],['High contrast',{bg:'#000000',card:'#111111',ink:'#ffffff',acc:'#ffd400',ib:'#000000',it:'#ffffff'}],['Soft green',{bg:'#eef6ee',card:'#ffffff',ink:'#1b2b1b',acc:'#2f7d32',ib:'#e3f1e3',it:'#1b2b1b'}]];
+function cv(v){const c=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return /^#[0-9a-f]{6}$/i.test(c)?c:'#888888'}
+function vOpt(){
+$('#app').innerHTML=`<div class='card'><h2>Options</h2><p class='mute'>Change the colors of the app and the items. Changes save automatically.</p><h3>Quick styles</h3><div class='chips'>${PRESETS.map(([n],i)=>`<button class='chip' data-p='${i}'>${n}</button>`).join('')}</div><h3>Your colors</h3>${OPTS.map(([k,l,v])=>`<div class='line'><label for='o_${k}' class='nm' style='margin:0;font-size:17px'>${l}</label><input id='o_${k}' type='color' data-k='${k}' value='${cv(v)}' style='width:76px;height:46px;padding:2px'></div>`).join('')}<button class='btn ghost' id='orst' style='margin-top:14px'>Reset to standard colors</button></div>
+<div class='card' style='margin-top:14px'><h2>Preview</h2><div class='items' style='max-width:380px'><button class='item'><b>Sample item</b><span class='pr'>${m(12.5)}</span><span class='sk'>20 in stock</span></button></div></div>`;
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.theme=Object.assign({},PRESETS[+b.dataset.p][1]);applyTheme();save();vOpt()});
+$('#orst').onclick=()=>{S.theme={};applyTheme();save();vOpt()};
+document.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{S.theme[i.dataset.k]=i.value;applyTheme();save()})}
+
+/* REPORTS */
+function vRep(){
+$('#app').innerHTML=`<div class="row"><h2 class="grow">Income &amp; loss</h2>${rangeSel()}</div><div id="rp"></div>`;bindRange();rep()}
+function rep(){
+const sl=S.sales.filter(s=>inRange(s.t)),ex=S.exp.filter(e=>inRange(e.t));
+const rev=sl.reduce((a,s)=>a+s.total,0),cost=sl.reduce((a,s)=>a+s.cost,0),gp=rev-cost,exp=ex.reduce((a,e)=>a+e.amt,0),net=gp-exp;
+const by={};sl.forEach(s=>s.lines.forEach(l=>{const o=by[l.name]||(by[l.name]={q:0,r:0,c:0});o.q+=l.qty;o.r+=l.qty*l.price;o.c+=l.qty*l.cost}));
+const cu={};sl.forEach(s=>{const k=s.cust||'Walk-in customer';const o=cu[k]||(cu[k]={n:0,t:0,it:{}});o.n++;o.t+=s.total;s.lines.forEach(l=>o.it[l.name]=(o.it[l.name]||0)+l.qty)});
+$('#rp').innerHTML=`<div class="stats"><div class="stat"><small>Sales income</small><div>${m(rev)}</div></div><div class="stat"><small>Cost of items sold</small><div>${m(cost)}</div></div>
+<div class="stat"><small>Profit before expenses</small><div class="${gp<0?'bad':'good'}">${m(gp)}</div></div><div class="stat"><small>Expenses</small><div>${m(exp)}</div></div>
+<div class="stat net"><small>${net<0?'Loss':'Net profit'}</small><div class="${net<0?'bad':'good'}">${m(net)}</div></div></div>
+<div class="card"><h2>Bills &amp; expenses</h2><p class="mute" style="margin:0 0 8px">Enter the amount and tap Add each time you pay a bill.</p>${BILLS.map((b,n)=>`<div class="row" style="margin-bottom:8px"><span class="grow" style="font-weight:700">${b}</span><input id="b${n}" type="number" min="0" step="any" inputmode="decimal" placeholder="Amount" style="width:130px"><button class="btn sm" data-b="${n}">Add</button></div>`).join('')}<h3>Other expenses (type what it is for)</h3><div class="two" style="grid-template-columns:2fr 1fr auto;align-items:end"><div><label for="ed">What for</label><input id="ed" maxlength="60"></div><div><label for="ea">Amount</label><input id="ea" type="number" min="0" step="any" inputmode="decimal"></div><button class="btn" id="eb">Add</button></div>
+${ex.length?ex.map(e=>`<div class="line"><div class="nm">${esc(e.d)}<div class="mute" style="font-size:14px">${fd(e.t)}</div></div><b>${m(e.amt)}</b><button class="btn red sm" data-x="${e.id}">Delete</button></div>`).join(''):'<p class="mute">No expenses in this period.</p>'}</div>
+<h3>Items sold</h3><div class="card wrap">${Object.keys(by).length?`<table><tr><th>Item</th><th class="r">Qty</th><th class="r">Income</th><th class="r">Profit</th></tr>${Object.entries(by).sort((a,b)=>b[1].r-a[1].r).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="r">${o.q}</td><td class="r">${m(o.r)}</td><td class="r ${o.r-o.c<0?'bad':'good'}">${m(o.r-o.c)}</td></tr>`).join('')}</table>`:'<div class="empty">No sales in this period.</div>'}</div>
+`;
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const a=parseFloat($('#b'+b.dataset.b).value);if(isNaN(a)||a<=0){toast('Enter the amount first');return}S.exp.unshift({id:uid(),t:Date.now(),d:BILLS[+b.dataset.b],amt:a});save();rep()});
+$('#eb').onclick=()=>{const d=$('#ed').value.trim(),a=parseFloat($('#ea').value);if(!d||isNaN(a)||a<=0){toast('Enter what it was for and the amount');return}S.exp.unshift({id:uid(),t:Date.now(),d,amt:a});save();rep()};
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{S.exp=S.exp.filter(e=>e.id!==b.dataset.x);save();rep()})}
+
+const mb=$('#mb'),mm=$('#mm'),closeMenu=()=>{mm.hidden=true;mb.setAttribute('aria-expanded','false')};
+mb.onclick=e=>{e.stopPropagation();mm.hidden=!mm.hidden;mb.setAttribute('aria-expanded',String(!mm.hidden))};
+mm.querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.m;closeMenu();render();scrollTo(0,0)});
+document.addEventListener('click',e=>{if(!mm.hidden&&!mm.contains(e.target))closeMenu()});
+applyTheme();$('#cur').value=S.cur;$('#cur').oninput=e=>{S.cur=e.target.value||'$';save();if(tab!=='reports')render();else rep()};
+render();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+</body>
+</html>
